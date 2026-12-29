@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "sciscribe machine capabilities (HW-010)",
+  "description": "Root = the optional sidecar file machine_capabilities.json: per machine profile key, partial overlays of the capability sections (missing fields come from the profile's 'capabilities' section, then from defaults derived from the profile). The same overlay shape is accepted as a 'capabilities' section inside a profile entry. $defs/MachineCapabilities is the resolved document (`sciscribe capabilities --json` -> 'capabilities', MachineCapabilities.to_dict()). Units are in the field names (_mm, _s, _mm_min). Z axis convention: 'down' is the direction from pen_up_z_mm to pen_down_z_mm of the profile. sciscribe validates this with its own dataclass code (sciscribe.machine.capabilities); no jsonschema dependency.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "machines"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$"},
+    "note": {"type": "string"},
+    "machines": {
+      "type": "object",
+      "description": "machine profile key -> capability overlay",
+      "additionalProperties": {"$ref": "#/$defs/CapabilitiesOverlay"}
+    }
+  },
+  "$defs": {
+    "CapabilitiesOverlay": {
+      "type": "object",
+      "description": "Partial sections; a section replaces only the fields it names (lists are replaced whole).",
+      "additionalProperties": false,
+      "properties": {
+        "homing": {"$ref": "#/$defs/Homing"},
+        "z_float_window": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/ZFloatWindow"}]},
+        "bed_fiducials": {"$ref": "#/$defs/BedFiducials"},
+        "dry_frame": {"$ref": "#/$defs/DryFrame"}
+      }
+    },
+    "MachineCapabilities": {
+      "type": "object",
+      "description": "Resolved capabilities of one machine (every field present).",
+      "additionalProperties": false,
+      "required": ["schema_version", "profile_key", "homing", "z_float_window", "bed_fiducials", "dry_frame"],
+      "properties": {
+        "schema_version": {"type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$"},
+        "profile_key": {"type": "string", "minLength": 1},
+        "homing": {"$ref": "#/$defs/Homing"},
+        "z_float_window": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/ZFloatWindow"}]},
+        "bed_fiducials": {"$ref": "#/$defs/BedFiducials"},
+        "dry_frame": {"$ref": "#/$defs/DryFrame"}
+      }
+    },
+    "Homing": {
+      "type": "object",
+      "description": "How the work origin is established. Descriptive only: sciscribe never issues $H or G28.",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"type": "string", "enum": ["none", "manual_g92", "firmware_auto"],
+                 "description": "none = carriage placed at the origin by hand; manual_g92 = jog to the paper corner, confirm, G92; firmware_auto = stock homing run by the operator / local side"},
+        "repeatability_mm": {"type": ["number", "null"], "minimum": 0, "description": "measured origin repeatability (P0), null until measured"},
+        "repeatability_target_mm": {"type": "number", "exclusiveMinimum": 0, "description": "P0 target, default 0.2"},
+        "measured_at": {"type": ["string", "null"], "description": "ISO-8601 time of the P0 measurement"},
+        "sciscribe_issues_homing": {"type": "boolean", "const": false, "description": "always false"}
+      }
+    },
+    "ZFloatWindow": {
+      "type": "object",
+      "description": "Pen-holder spring vs bed (P1). Default: hover = pen_up_z_mm, contact = window = pen_down_z_mm, nothing measured.",
+      "additionalProperties": false,
+      "properties": {
+        "hover_z_mm": {"type": "number", "description": "hover Z for the dry frame, strictly above contact"},
+        "contact_z_mm": {"type": "number", "description": "Z where the pen tip first touches the paper"},
+        "window_shallow_z_mm": {"type": "number", "description": "writing window end nearest the paper surface"},
+        "window_deep_z_mm": {"type": "number", "description": "writing window end furthest down"},
+        "paper_thickness_mm": {"type": ["number", "null"], "minimum": 0},
+        "spring_travel_mm": {"type": ["number", "null"], "minimum": 0},
+        "measured_at": {"type": ["string", "null"]}
+      }
+    },
+    "Fiducial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "x_mm", "y_mm"],
+      "properties": {
+        "id": {"type": "integer", "minimum": 0},
+        "x_mm": {"type": "number", "description": "machine X of the marker centre"},
+        "y_mm": {"type": "number", "description": "machine Y of the marker centre"}
+      }
+    },
+    "BedFiducials": {
+      "type": "object",
+      "description": "Permanent bed markers for SE(2) rigid paper alignment (P2). Empty by default.",
+      "additionalProperties": false,
+      "properties": {
+        "dictionary": {"type": "string", "description": "e.g. aruco_4x4_50 (ids 0..3 are the page corner markers)"},
+        "marker_size_mm": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "fiducials": {"type": "array", "items": {"$ref": "#/$defs/Fiducial"}},
+        "min_count": {"type": "integer", "minimum": 2},
+        "p95_target_mm": {"type": "number", "exclusiveMinimum": 0},
+        "measured_at": {"type": ["string", "null"]}
+      }
+    },
+    "DryFrame": {
+      "type": "object",
+      "description": "Hover trace of the job's bounding box (3 s). The pen never goes down.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "description": "front-ends may offer the frame automatically"},
+        "duration_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 120},
+        "margin_mm": {"type": "number", "minimum": 0},
+        "z_source": {"type": "string", "enum": ["hover", "pen_up"]},
+        "max_feed_mm_min": {"type": ["number", "null"], "exclusiveMinimum": 0}
+      }
+    }
+  }
+}

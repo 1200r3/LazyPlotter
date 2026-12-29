@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "note": "Community presets. 'verified': false means the values are typical defaults that have NOT been probed on a real unit: run `sciscribe probe`, the asymmetric L dry run and the Z ladder before writing. machine_profile.json always wins for keys that exist in both files.",
+  "profiles": {
+    "generic_grbl_zstepper_a3": {
+      "display_name": "Generic GRBL Z-stepper writer, A3 bed (Preset)",
+      "verified": false,
+      "protocol": "grbl_1.1",
+      "connection": {"baud_rate": 115200, "handshake_wait_regex": "Grbl\\s+1\\.", "handshake_timeout_sec": 6.0, "require_idle_query_before_start": true, "flow_control": "strict_single_line_ok"},
+      "coordinates": {"units": "mm", "positioning": "absolute_G90", "page_origin": "top_left", "swap_xy": false, "invert_x": false, "invert_y": false, "homing_enabled": false, "forbid_homing_command": true},
+      "pen_control": {"type": "z_stepper", "pen_up_z_mm": 0.0, "pen_down_z_mm": 4.0, "z_feed_mm_min": 3000, "pen_down_dwell_sec": 0.0, "pen_up_dwell_sec": 0.0, "forbid_diagonal_plunge": true, "forbid_servo_commands": true},
+      "motion": {"xy_write_feed_mm_min": 4000, "xy_travel_feed_mm_min": 6000, "xy_jog_feed_mm_min": 2000, "explicit_modal_feed_after_z": true, "path_simplify_tolerance_mm": 0.08, "near_path_merge_mm": 0.3},
+      "limits": {"safe_soft_limit_x_mm": 420.0, "safe_soft_limit_y_mm": 297.0, "safe_soft_limit_z_min_mm": -1.0, "safe_soft_limit_z_max_mm": 8.0, "margin_guard_mm": 5.0, "enforce_preflight_bounds_check": true}
+    },
+    "eleksdraw_style_grbl_servo": {
+      "display_name": "EleksDraw-style GRBL servo writer (Preset, verify servo S values)",
+      "verified": false,
+      "protocol": "grbl_1.1",
+      "connection": {"baud_rate": 115200, "handshake_wait_regex": "Grbl\\s+\\d", "flow_control": "strict_single_line_ok"},
+      "coordinates": {"units": "mm", "positioning": "absolute_G90", "page_origin": "bottom_left", "swap_xy": false, "invert_x": false, "invert_y": false, "homing_enabled": false, "forbid_homing_command": true},
+      "pen_control": {"type": "servo_pwm", "pen_up_cmd": "M5", "pen_down_cmd": "M3 S1000", "pen_down_dwell_sec": 0.12, "pen_up_dwell_sec": 0.12},
+      "motion": {"xy_write_feed_mm_min": 1500, "xy_travel_feed_mm_min": 3000, "explicit_modal_feed_after_z": true, "path_simplify_tolerance_mm": 0.1, "near_path_merge_mm": 0.3},
+      "limits": {"safe_soft_limit_x_mm": 280.0, "safe_soft_limit_y_mm": 200.0, "margin_guard_mm": 5.0, "enforce_preflight_bounds_check": true}
+    },
+    "creality_ender3_pen_marlin": {
+      "display_name": "Creality Ender-3 pen conversion (Marlin preset)",
+      "verified": false,
+      "protocol": "marlin",
+      "connection": {"baud_rate": 115200, "flow_control": "strict_single_line_ok", "handshake_wait_regex": "(start|Marlin)"},
+      "coordinates": {"units": "mm", "positioning": "absolute_G90", "page_origin": "bottom_left", "swap_xy": false, "invert_x": false, "invert_y": false, "homing_enabled": true, "forbid_homing_command": false, "note": "sciscribe never homes implicitly; home manually before zeroing on the paper corner."},
+      "pen_control": {"type": "z_stepper", "pen_up_z_mm": 4.0, "pen_down_z_mm": 0.6, "z_feed_mm_min": 900, "pen_down_dwell_sec": 0.05, "pen_up_dwell_sec": 0.05, "forbid_diagonal_plunge": true, "forbid_servo_commands": true},
+      "motion": {"xy_write_feed_mm_min": 2400, "xy_travel_feed_mm_min": 6000, "explicit_modal_feed_after_z": true, "path_simplify_tolerance_mm": 0.1, "near_path_merge_mm": 0.3},
+      "limits": {"safe_soft_limit_x_mm": 220.0, "safe_soft_limit_y_mm": 220.0, "safe_soft_limit_z_min_mm": 0.0, "safe_soft_limit_z_max_mm": 20.0, "margin_guard_mm": 5.0, "enforce_preflight_bounds_check": true}
+    },
+    "bambu_a1_mini_pen_experimental": {
+      "display_name": "Bambu Lab A1 mini pen holder (EXPERIMENTAL, file export only)",
+      "verified": false,
+      "protocol": "marlin",
+      "notes": "Bambu firmware is not Marlin and is not driven over USB serial by sciscribe; only export plain G-code and review it with `sciscribe simulate` first. Values are conservative guesses.",
+      "connection": {"baud_rate": 115200, "flow_control": "strict_single_line_ok", "handshake_wait_regex": "^$NEVER"},
+      "coordinates": {"units": "mm", "positioning": "absolute_G90", "page_origin": "bottom_left", "swap_xy": false, "invert_x": false, "invert_y": false, "homing_enabled": true, "forbid_homing_command": false},
+      "pen_control": {"type": "z_stepper", "pen_up_z_mm": 5.0, "pen_down_z_mm": 1.0, "z_feed_mm_min": 600, "pen_down_dwell_sec": 0.05, "pen_up_dwell_sec": 0.05, "forbid_diagonal_plunge": true, "forbid_servo_commands": true},
+      "motion": {"xy_write_feed_mm_min": 2000, "xy_travel_feed_mm_min": 5000, "explicit_modal_feed_after_z": true, "path_simplify_tolerance_mm": 0.1, "near_path_merge_mm": 0.3},
+      "limits": {"safe_soft_limit_x_mm": 180.0, "safe_soft_limit_y_mm": 180.0, "safe_soft_limit_z_min_mm": 0.0, "safe_soft_limit_z_max_mm": 20.0, "margin_guard_mm": 5.0, "enforce_preflight_bounds_check": true}
+    },
+    "axidraw_ebb_reserved": {
+      "display_name": "AxiDraw V3 / EiBotBoard (EBB protocol, experimental)",
+      "verified": false,
+      "protocol": "ebb",
+      "notes": "EBB uses SM/SP/SC commands, not G-code (key kept for stability). CoreXY mixing and 2032 steps/inch follow pyaxidraw conventions and are NOT verified on hardware; park the carriage at the top-left paper corner with the pen up before running. Servo positions are left at firmware defaults unless servo_up_position/servo_down_position are set.",
+      "connection": {"baud_rate": 9600, "flow_control": "ebb_ok_per_command"},
+      "coordinates": {"units": "mm", "page_origin": "top_left", "swap_xy": false, "invert_x": false, "invert_y": false, "homing_enabled": false, "forbid_homing_command": true},
+      "pen_control": {"type": "ebb_servo", "pen_up_delay_ms": 200, "pen_down_delay_ms": 200},
+      "ebb": {"kinematics": "corexy", "steps_per_mm": 80.0, "microstep_mode": 1, "accel_mm_s2": 1000, "travel_accel_mm_s2": 1500, "junction_deviation_mm": 0.02, "accel_time_slice_ms": 25},
+      "motion": {"xy_write_feed_mm_min": 1500, "xy_travel_feed_mm_min": 4000, "path_simplify_tolerance_mm": 0.08, "near_path_merge_mm": 0.3},
+      "limits": {"safe_soft_limit_x_mm": 300.0, "safe_soft_limit_y_mm": 218.0, "margin_guard_mm": 5.0}
+    },
+    "axidraw_v3_a4_portrait_rotated": {
+      "display_name": "AxiDraw V3 / EBB - A4 portrait page rotated 90 deg onto the landscape bed (experimental)",
+      "verified": false,
+      "protocol": "ebb",
+      "notes": "EBB uses SM/SP/SC commands, not G-code (key kept for stability). CoreXY mixing and 2032 steps/inch follow pyaxidraw conventions and are NOT verified on hardware; lay the A4 sheet landscape with the page TOP along the bed LEFT edge (page top-right corner at the home corner); park the carriage there with the pen up before running. Servo positions are left at firmware defaults unless servo_up_position/servo_down_position are set.",
+      "connection": {"baud_rate": 9600, "flow_control": "ebb_ok_per_command"},
+      "coordinates": {"units": "mm", "page_origin": "top_left", "swap_xy": true, "invert_x": false, "invert_y": true, "homing_enabled": false, "forbid_homing_command": true},
+      "pen_control": {"type": "ebb_servo", "pen_up_delay_ms": 200, "pen_down_delay_ms": 200},
+      "ebb": {"kinematics": "corexy", "steps_per_mm": 80.0, "microstep_mode": 1, "accel_mm_s2": 1000, "travel_accel_mm_s2": 1500, "junction_deviation_mm": 0.02, "accel_time_slice_ms": 25},
+      "motion": {"xy_write_feed_mm_min": 1500, "xy_travel_feed_mm_min": 4000, "path_simplify_tolerance_mm": 0.08, "near_path_merge_mm": 0.3},
+      "limits": {"safe_soft_limit_x_mm": 300.0, "safe_soft_limit_y_mm": 218.0, "margin_guard_mm": 5.0}
+    }
+  }
+}

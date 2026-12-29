@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sciscribe:schema:path_postprocess:1",
+  "title": "sciscribe path_postprocess (GEO-010)",
+  "description": "Optional geometric post-processing of machine paths, per machine profile entry (key 'path_postprocess') or per job (sciscribe gcode --postprocess FILE.json). Every pass is off by default; a missing section or 'enabled': false is the identity. Fixed order: dejitter -> smooth -> corners -> short_strokes. Units: mm, degrees (turn angle: 0 = straight on, 180 = full reversal), ratios of the profile write feed. Validated in code by sciscribe.gcode.postprocess.PostProcessConfig.from_dict (no jsonschema dependency).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "note": {
+      "type": "string",
+      "default": "",
+      "description": "Free text for the operator (who tuned the values, which pen); ignored by the code."
+    },
+    "dejitter": {
+      "description": "true = enabled with defaults, false = off, or an object.",
+      "oneOf": [{"type": "boolean"}, {"$ref": "#/$defs/dejitter"}]
+    },
+    "smooth": {
+      "description": "true = enabled with defaults, false = off, or an object.",
+      "oneOf": [{"type": "boolean"}, {"$ref": "#/$defs/smooth"}]
+    },
+    "corners": {
+      "description": "true = enabled with defaults, false = off, or an object.",
+      "oneOf": [{"type": "boolean"}, {"$ref": "#/$defs/corners"}]
+    },
+    "short_strokes": {
+      "description": "true = enabled with defaults, false = off, or an object.",
+      "oneOf": [{"type": "boolean"}, {"$ref": "#/$defs/short_strokes"}]
+    }
+  },
+  "$defs": {
+    "dejitter": {
+      "title": "dejitter (去抖)",
+      "description": "Drop interior vertices that make micro-segments or near-reversals (zig-zag noise). Endpoints are kept; the result stays within max_deviation_mm of the input.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "default": false, "description": "switch this pass on"},
+        "min_segment_mm": {"type": "number", "minimum": 0.0, "maximum": 5.0, "default": 0.2,
+                           "description": "mm; a vertex touching a segment shorter than this is a candidate"},
+        "zigzag_angle_deg": {"type": "number", "exclusiveMinimum": 0.0, "maximum": 180.0, "default": 120.0,
+                             "description": "degrees; a vertex turning by at least this angle is a candidate"},
+        "max_deviation_mm": {"type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.1,
+                             "description": "mm; a candidate is dropped only if every dropped vertex stays this close to the new segment (Hausdorff bound of the pass)"}
+      }
+    },
+    "smooth": {
+      "title": "smooth (平滑)",
+      "description": "Chaikin-style corner cutting with a hard deviation bound. Endpoints are kept; turns of protect_angle_deg or more stay sharp.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "default": false, "description": "switch this pass on"},
+        "iterations": {"type": "integer", "minimum": 1, "maximum": 4, "default": 1,
+                       "description": "corner-cutting rounds; each round gets max_deviation_mm / iterations"},
+        "max_deviation_mm": {"type": "number", "exclusiveMinimum": 0.0, "maximum": 1.0, "default": 0.05,
+                             "description": "mm; Hausdorff bound of the whole pass"},
+        "protect_angle_deg": {"type": "number", "exclusiveMinimum": 0.0, "maximum": 180.0, "default": 60.0,
+                              "description": "degrees; vertices turning by this angle or more are kept sharp"}
+      }
+    },
+    "corners": {
+      "title": "corners (急弯)",
+      "description": "Interior turns sharper than angle_deg. slow: the path within slow_len_mm (arc length) of the corner is written at write feed x slow_ratio. split: the stroke is broken at the corner into separate pen-down paths (one extra pen lift/drop per corner; may leave a dot or a hairline gap).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "default": false, "description": "switch this pass on"},
+        "angle_deg": {"type": "number", "exclusiveMinimum": 0.0, "exclusiveMaximum": 180.0, "default": 80.0,
+                      "description": "degrees; turns sharper than this are corners"},
+        "mode": {"type": "string", "enum": ["slow", "split"], "default": "slow",
+                 "description": "slow = lower feed near the corner; split = lift the pen at the corner"},
+        "slow_len_mm": {"type": "number", "exclusiveMinimum": 0.0, "maximum": 20.0, "default": 1.0,
+                        "description": "mm; slow mode: arc length before and after the corner that is slowed"},
+        "slow_ratio": {"type": "number", "minimum": 0.05, "maximum": 1.0, "default": 0.5,
+                       "description": "slow mode: feed factor near the corner (never above 1)"}
+      }
+    },
+    "short_strokes": {
+      "title": "short_strokes (短笔降速)",
+      "description": "A whole pen-down path shorter than max_len_mm (dots, accents, tiny strokes) is written at write feed x ratio.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "default": false, "description": "switch this pass on"},
+        "max_len_mm": {"type": "number", "exclusiveMinimum": 0.0, "maximum": 50.0, "default": 1.5,
+                       "description": "mm; paths shorter than this are slowed"},
+        "ratio": {"type": "number", "minimum": 0.05, "maximum": 1.0, "default": 0.5,
+                  "description": "feed factor for short paths (never above 1)"}
+      }
+    }
+  }
+}

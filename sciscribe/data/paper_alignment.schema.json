@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sciscribe.invalid/schemas/paper_alignment.schema.json",
+  "title": "sciscribe paper alignment (ALIGN-010)",
+  "description": "Result of sciscribe.vision.bedalign.align_paper / `sciscribe align-photo`. se2 maps nominal machine mm -> measured machine mm. Only status 'ok' may be applied; the compiler's pre-flight soft-limit check still runs afterwards.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "status", "reasons", "warnings", "se2", "bed_residuals", "paper_residuals", "marker_residuals",
+               "bed_ids_used", "bed_ids_missing", "page_ids_used", "page_ids_rejected", "page_ids_missing",
+               "ignored_ids", "page_shift_mm", "max_corner_shift_mm", "checked_box_mm", "corrected_corners_mm",
+               "envelope_mm", "page_size_mm", "offset_mm", "machine", "limits", "homography_px_to_mm", "detector"],
+  "properties": {
+    "schema": {"const": "sciscribe.paper_alignment/1"},
+    "status": {"enum": ["ok", "refused"]},
+    "reasons": {"type": "array", "items": {"type": "string"}, "description": "why the alignment was refused (empty when ok)"},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "se2": {
+      "description": "nominal machine mm -> measured machine mm; null when no fit was possible",
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["theta_rad", "theta_deg", "tx_mm", "ty_mm"],
+          "properties": {
+            "theta_rad": {"type": "number", "description": "turns machine +X towards machine +Y"},
+            "theta_deg": {"type": "number"},
+            "tx_mm": {"type": "number"},
+            "ty_mm": {"type": "number"}
+          }
+        }
+      ]
+    },
+    "bed_residuals": {"$ref": "#/$defs/stats"},
+    "paper_residuals": {"$ref": "#/$defs/stats"},
+    "marker_residuals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "residual_mm", "inlier"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 0},
+          "kind": {"enum": ["bed", "page"]},
+          "residual_mm": {"type": "number", "minimum": 0},
+          "inlier": {"type": "boolean"}
+        }
+      }
+    },
+    "bed_ids_used": {"$ref": "#/$defs/ids"},
+    "bed_ids_missing": {"$ref": "#/$defs/ids"},
+    "page_ids_used": {"$ref": "#/$defs/ids"},
+    "page_ids_rejected": {"$ref": "#/$defs/ids"},
+    "page_ids_missing": {"$ref": "#/$defs/ids"},
+    "ignored_ids": {"$ref": "#/$defs/ids"},
+    "page_shift_mm": {"type": ["number", "null"], "minimum": 0, "description": "displacement of the page centre"},
+    "max_corner_shift_mm": {"type": ["number", "null"], "minimum": 0},
+    "checked_box_mm": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4,
+                       "description": "page-mm box x0, y0, x1, y1 whose corrected corners were checked against the soft limits"},
+    "corrected_corners_mm": {"type": "array", "items": {"$ref": "#/$defs/point"}, "maxItems": 4},
+    "envelope_mm": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x_min", "x_max", "y_min", "y_max"],
+          "properties": {
+            "x_min": {"type": "number"}, "x_max": {"type": "number"},
+            "y_min": {"type": "number"}, "y_max": {"type": "number"}
+          }
+        }
+      ]
+    },
+    "page_size_mm": {"$ref": "#/$defs/point"},
+    "offset_mm": {"$ref": "#/$defs/point"},
+    "machine": {"type": "string"},
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_bed_fiducials", "min_page_markers", "target_p95_mm", "bed_p95_mm", "inlier_mm",
+                   "max_rotation_deg", "max_shift_mm", "min_fiducial_spread_mm"],
+      "properties": {
+        "min_bed_fiducials": {"type": "integer", "minimum": 4},
+        "min_page_markers": {"type": "integer", "minimum": 2, "maximum": 4},
+        "target_p95_mm": {"type": "number", "exclusiveMinimum": 0},
+        "bed_p95_mm": {"type": "number", "exclusiveMinimum": 0},
+        "inlier_mm": {"type": "number", "exclusiveMinimum": 0},
+        "max_rotation_deg": {"type": "number", "exclusiveMinimum": 0},
+        "max_shift_mm": {"type": "number", "exclusiveMinimum": 0},
+        "min_fiducial_spread_mm": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "homography_px_to_mm": {
+      "description": "photo px (as detected) -> machine mm, 3x3 row-major; null when not computed",
+      "oneOf": [
+        {"type": "null"},
+        {"type": "array", "minItems": 3, "maxItems": 3,
+         "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}}
+      ]
+    },
+    "detector": {"type": ["string", "null"]}
+  },
+  "$defs": {
+    "ids": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "stats": {
+      "description": "residual distances in mm; p95 = nearest-rank 95th percentile; all null when n = 0",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "mean", "rms", "p95", "max"],
+      "properties": {
+        "n": {"type": "integer", "minimum": 0},
+        "mean": {"type": ["number", "null"], "minimum": 0},
+        "rms": {"type": ["number", "null"], "minimum": 0},
+        "p95": {"type": ["number", "null"], "minimum": 0},
+        "max": {"type": ["number", "null"], "minimum": 0}
+      }
+    }
+  }
+}

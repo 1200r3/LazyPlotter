@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LazyPlotter v0.7 — 一次标定 · 随意固定 · 自由排版的通用写字机工作台</title>
+  <link rel="stylesheet" href="/static/styles.css?v=070" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🐱</div>
+      <div>
+        <div class="brand-title">LazyPlotter <span style="color:var(--accent);font-size:11.5px;font-weight:700;">v0.7</span></div>
+        <div class="brand-sub">一次标定多次使用 · 随意固定自动纠偏 · 像 PPT 一样自由排版</div>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="editor">1. 排版与开写</button>
+      <button class="tab-btn" data-tab="calib">2. 双笔与视觉标定</button>
+      <button class="tab-btn" data-tab="settings">3. 机台高级设置</button>
+    </nav>
+
+    <div class="status-bar">
+      <span id="modePill" class="pill mock">仿真模式</span>
+      <span id="statePill" class="pill idle">就绪</span>
+      <span id="penPill" class="pill">黑笔</span>
+      <span id="camPill" class="pill">相机: --</span>
+      <button id="btnProbe" class="small" title="读取机台当前坐标">? 探测</button>
+      <button id="btnResetEstop" class="small">复位</button>
+      <button id="btnEstop" class="estop-btn" title="立即发送暂停指令 '!' 并锁存急停">⛔ 急停</button>
+    </div>
+  </header>
+
+  <!-- ==================== TAB 1: LIGHT-MODE PPT-DIY WORKSPACE ==================== -->
+  <section id="tab-editor" class="view active">
+    <div class="editor-grid">
+      <!-- LEFT: Template Pack + Sub-Pages + Live Photo Align -->
+      <aside class="card card-scroll">
+        <h3>
+          <span>📁 纸面套模版</span>
+          <button id="btnNewPack" class="small" title="新建一套全新的空白模版">＋ 新套</button>
+        </h3>
+        <div class="row">
+          <select id="layoutSelect" style="flex:1;"></select>
+          <button id="btnLoadLayout" class="small">切换</button>
+        </div>
+        <div class="row">
+          <input id="layoutName" value="default_lab_report" placeholder="套模版文件名" style="flex:1;" />
+          <button id="btnSaveLayout" class="primary small" title="快捷键 Ctrl+S">💾 保存</button>
+        </div>
+
+        <div class="sec-label">
+          <span>📑 本套模版的子页面</span>
+          <span id="pageIndicator" style="color:var(--accent);font-weight:700;">第 1 / 1 页</span>
+        </div>
+        <div id="subpageList" class="subpage-list"></div>
+        <div class="field-grid">
+          <button id="btnAddSubpageCam" class="small" title="用连接好的相机拍一张空白内页，加为本套模版的新子页">📸 拍新子页</button>
+          <label class="btn-label small primary" title="选一张拍好的空白报告纸照片，1:1拉直加为新子页底图">
+            🖼️ 传图加子页<input id="inputAddSubpageFile" type="file" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <button id="btnPrevPage" class="small">◀</button>
+            <button id="btnNextPage" class="small">▶</button>
+            <button id="btnAddPage" class="small">+ 空白页</button>
+          </div>
+          <label class="btn-label small" title="给当前选中的这一页换一张 1:1 原纸底图（保留已有线框）">
+            🔄 换本页原照<input id="inputReplaceSubpageFile" type="file" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+
+        <div class="sec-label" style="margin-top:4px;">
+          <span>🎯 本次放纸实拍对位（歪放也能写正）</span>
+        </div>
+        <div class="field-grid">
+          <button id="btnLiveAlignCam" class="small ok" title="拍一张当前夹在机台上的纸，自动算出本次偏转角度与偏移">📸 拍照对齐</button>
+          <label class="btn-label small ok" title="上传一张当前夹在机台上的实拍图，自动识别底板码与纸面黑框并纠偏">
+            🖼️ 传实拍对齐<input id="inputLiveAlignFile" type="file" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+        <div id="liveAlignBox" class="align-box">
+          <span>尚未进行本次实拍对位。放好纸后拍/传一张照，软件会自动算出本次歪斜与偏移，并可自动匹配对应子页。</span>
+        </div>
+
+        <div class="sec-label" style="margin-top:4px;">
+          <span>📄 快捷导入内容</span>
+        </div>
+        <label class="btn-label small" style="width:100%;" title="上传 PDF 文档、讲义或报告，自动排进当前纸面">
+          📄 导入 PDF 排版写字<input id="inputImportPdf" type="file" accept=".pdf,application/pdf" style="display:none;" />
+        </label>
+
+        <div class="sec-label" style="margin-top:4px;">
+          <span>🧱 本页线框 (<span id="blockCount">0</span>)</span>
+        </div>
+        <div id="blockList" style="display:flex;flex-direction:column;gap:5px;"></div>
+
+        <!-- Collapsed Pack Defaults & Legacy/Advanced Tools -->
+        <details class="drawer">
+          <summary>⚙️ 套模版设置、新建整套 & 导入导出</summary>
+          <div class="drawer-body">
+            <div class="field">
+              <label>套模版标题</label>
+              <input id="layoutTitle" value="" />
+            </div>
+            <div class="field-grid">
+              <button id="btnScanPaperCam" class="small">📸 拍纸建新套</button>
+              <label class="btn-label small">
+                🖼️ 传照建新套<input id="inputScanPaperFile" type="file" accept="image/*" style="display:none;" />
+              </label>
+            </div>
+            <div class="row">
+              <select id="pdfImportMode" style="flex:1;font-size:11.5px;">
+                <option value="reflow">PDF 智能重排</option>
+                <option value="preserve">PDF 保留原版面</option>
+              </select>
+              <input id="pdfPageRange" placeholder="页码 1-3" style="width:74px;font-size:11.5px;" />
+            </div>
+            <div class="row">
+              <button id="btnExportJson" class="small" style="flex:1;">导出 JSON</button>
+              <label class="btn-label small" style="flex:1;">
+                导入 JSON<input id="inputImportJson" type="file" accept=".json" style="display:none;" />
+              </label>
+            </div>
+            <div class="field">
+              <label>快捷示范模版</label>
+              <div class="quick-chips">
+                <button id="btnTplDualPen" class="chip-btn">大物+力学双笔</button>
+                <button id="btnTplLab" class="chip-btn">左文右图</button>
+                <button id="btnTplLined" class="chip-btn">横线报告</button>
+                <button id="btnTplBlank" class="chip-btn">空白 A4</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>默认纸张预设</label>
+              <select id="paperPresetSelect">
+                <option value="lab_report_a4">通用 A4 横线报告纸</option>
+                <option value="millimeter_grid_a4">A4 毫米坐标纸（5mm）</option>
+                <option value="looseleaf_a4_left_holes">A4 左侧装订孔活页纸</option>
+                <option value="blank_a4">空白 A4 散页纸</option>
+              </select>
+            </div>
+            <div class="field-grid">
+              <div class="field"><label>默认字号 (mm)</label><input id="defFontSize" type="number" step="0.1" value="5.4" /></div>
+              <div class="field"><label>默认行距 (mm)</label><input id="defLinePitch" type="number" step="0.5" value="8.0" /></div>
+              <div class="field"><label>横线间距 (mm)</label><input id="paperRulePitch" type="number" step="0.5" value="8.0" /></div>
+              <div class="field"><label>默认 Z (留空继承)</label><input id="defZ" type="number" step="0.1" value="" placeholder="继承机台" /></div>
+            </div>
+            <div class="field" style="gap:5px;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="chkShowRules" type="checkbox" style="width:auto;" /> 显示虚拟横线
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="chkShowCalibOverlay" type="checkbox" style="width:auto;" /> 显示本地标定参考层
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="chkRealVectors" type="checkbox" checked style="width:auto;" /> 真实手写矢量笔迹预览
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="chkSnapGrid" type="checkbox" checked style="width:auto;" /> 拖拽吸附 1 mm
+              </label>
+            </div>
+          </div>
+        </details>
+      </aside>
+
+      <!-- CENTER: PPT-Style Interactive DIY Canvas + Translucent Real-Photo Overlay -->
+      <main class="canvas-shell">
+        <div class="canvas-toolbar">
+          <div class="row">
+            <div class="tool-strip" id="drawToolStrip" title="像 PPT 一样直接在半透明原纸上拖画线框">
+              <button type="button" class="tool-btn active" data-tool="select">👆 选择</button>
+              <button type="button" class="tool-btn" data-tool="draw-write">➕ 拖画写字框</button>
+              <button type="button" class="tool-btn" data-tool="draw-plot">📈 拖画图表框</button>
+              <button type="button" class="tool-btn" data-tool="draw-lock">🚫 拖画禁写区</button>
+            </div>
+            <button id="btnUndo" class="small" title="撤销 (Ctrl+Z)" disabled>↩</button>
+            <button id="btnRedo" class="small" title="重做 (Ctrl+Y)" disabled>↪</button>
+          </div>
+
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;margin:0;">
+              <input id="chkShowCameraBg" type="checkbox" checked style="width:auto;" /> 原纸底图
+            </label>
+            <input id="bgOpacityRange" type="range" min="0" max="100" step="5" value="55" style="width:74px;" title="调整原照片透明度" />
+            <span id="bgOpacityVal" style="font-size:11px;color:var(--muted);width:30px;">55%</span>
+            <label style="margin:0;">缩放</label>
+            <input id="zoomRange" type="range" min="1.8" max="4.4" step="0.2" value="2.5" style="width:68px;" />
+            <button id="btnCaptureRectBg" class="small" title="用实时相机刷新底图">📸 刷底图</button>
+            <button id="btnPrecheckLayout" class="small" title="重新渲染真实手写笔迹并预检">🔍 刷新笔迹</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="canvasStage">
+          <svg id="pageSvg" width="525" height="742" viewBox="0 0 210 297"></svg>
+        </div>
+
+        <div class="precheck-bar">
+          <div class="between" style="width:100%;">
+            <div id="precheckSummary" style="font-weight:700;color:#0f172a;">就绪：点上方「➕ 拖画写字框」对照半透明原纸拉框，双击框内改字</div>
+            <div class="row">
+              <select id="sendPassPen" style="width:auto;padding:5px 8px;font-size:12px;" title="选择单遍出图绑定的笔档">
+                <option value="">整页默认单笔</option>
+                <option value="pen_1_black">Pass 1: 黑笔</option>
+                <option value="pen_2_pencil">Pass 2: 铅笔</option>
+              </select>
+              <button id="btnSendLayoutToDryRun" class="ok">▶ 走框预演并开写</button>
+            </div>
+          </div>
+          <div id="precheckIssues" class="issue-list" style="width:100%;"></div>
+        </div>
+      </main>
+
+      <!-- RIGHT: Human-Friendly Inspector + Collapsed Technical Drawer -->
+      <aside class="card card-scroll">
+        <h3>
+          <span>✏️ 这一块怎么写</span>
+          <span class="help-hint">双击画布框可改字</span>
+        </h3>
+
+        <div id="noSelectionHint" style="color:var(--muted);padding:12px 4px;line-height:1.7;">
+          <b>像 PPT 一样 DIY 你的专属模版：</b><br/>
+          1. 左侧「传图加子页」把空白报告纸变成半透明底图<br/>
+          2. 点画布上方 <b>「➕ 拖画写字框」</b>，对着原纸上的空白或印刷标题拖出一个框<br/>
+          3. 点选任意线框即可在这里改字、调首行起笔缩进与字号<br/><br/>
+          <div class="sec-label" style="margin-bottom:6px;">快捷添加专业图块</div>
+          <div class="field-grid">
+            <button id="btnAddWrite" class="small primary">+ 写字框</button>
+            <button id="btnAddPlot" class="small">+ 坐标拟合图</button>
+            <button id="btnAddTable" class="small">+ 三线数据表</button>
+            <button id="btnAddBeam" class="small">+ 梁剪力弯矩</button>
+            <button id="btnAddDiagram" class="small">+ 大物/机械图</button>
+            <button id="btnAddSkip" class="small">+ 留白手绘框</button>
+          </div>
+          <div style="display:none;">
+            <button id="btnAddGuide"></button>
+            <button id="btnAddLayer"></button>
+          </div>
+        </div>
+
+        <div id="inspectorForm" style="display:none;flex-direction:column;gap:10px;">
+          <div class="field">
+            <label>线框名称</label>
+            <input id="blkLabel" placeholder="例如：实验名称 / 实验目的 / 误差分析" />
+          </div>
+
+          <div class="field">
+            <label>落笔方式</label>
+            <div class="seg-group" id="modeSegGroup">
+              <button type="button" class="seg-btn" data-mode="write">✏️ 正常写字</button>
+              <button type="button" class="seg-btn" data-mode="skip">🖼️ 留白手绘</button>
+              <button type="button" class="seg-btn" data-mode="guide_marks">✛ 四角定位</button>
+              <button type="button" class="seg-btn" data-mode="pen_layer">🖊️ 换笔分层</button>
+            </div>
+            <select id="blkPlotMode" style="display:none;">
+              <option value="write">write</option>
+              <option value="skip">skip</option>
+              <option value="guide_marks">guide_marks</option>
+              <option value="pen_layer">pen_layer</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>要写的内容（支持 `$...$` 数学公式）</label>
+            <textarea id="blkContent" rows="4" placeholder="输入正文、公式或图注..."></textarea>
+          </div>
+
+          <!-- First-line inline-after-label indent control -->
+          <div class="field" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:8px 10px;">
+            <div class="between">
+              <label style="color:#0f172a;font-weight:700;">首行起笔缩进（紧跟印刷标题后）</label>
+              <span id="blkFirstIndentVal" style="font-family:Consolas,monospace;font-size:11.5px;color:var(--accent);font-weight:700;">0 mm</span>
+            </div>
+            <input id="blkFirstIndent" type="range" min="0" max="90" step="1" value="0" style="padding:0;background:transparent;border:none;" />
+            <div class="quick-chips">
+              <button type="button" class="chip-btn indent-preset" data-indent="0">顶格 0mm</button>
+              <button type="button" class="chip-btn indent-preset" data-indent="22">短标题后 22mm</button>
+              <button type="button" class="chip-btn indent-preset" data-indent="36">长标题后 36mm</button>
+            </div>
+          </div>
+
+          <div id="stemSpecGroup" class="field" style="display:none;">
+            <label id="stemSpecLabel">专业矢量图参数（修改后点应用即时重绘）</label>
+            <textarea id="blkStemJson" rows="6" style="font-family:Consolas,monospace;font-size:11px;"></textarea>
+            <button type="button" id="btnApplyStemJson" class="small ok">✨ 应用并重绘矢量图</button>
+            <div id="stemStatsHint" style="font-size:11px;color:var(--muted);"></div>
+          </div>
+
+          <div class="field">
+            <label>字号快捷档位</label>
+            <div class="quick-chips">
+              <button type="button" class="chip-btn font-preset" data-em="4.6" data-pitch="7.0">偏小 4.6</button>
+              <button type="button" class="chip-btn font-preset" data-em="5.4" data-pitch="8.0">标准 5.4</button>
+              <button type="button" class="chip-btn font-preset" data-em="6.4" data-pitch="9.5">大字 6.4</button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field"><label>字号 (mm)</label><input id="blkFont" type="number" step="0.1" /></div>
+            <div class="field"><label>行距 (mm)</label><input id="blkPitch" type="number" step="0.5" /></div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label>用哪支笔</label>
+              <select id="blkPenLayer">
+                <option value="pen_1_black">🖋️ 黑笔 (pen_1_black)</option>
+                <option value="pen_2_pencil">✏️ 铅笔 (pen_2_pencil)</option>
+                <option value="pencil_manual">留白手绘</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>字迹风格</label>
+              <select id="blkStyle">
+                <option value="highschool_normal">自然手写</option>
+                <option value="neat_exam">工整答卷</option>
+                <option value="rushed_lab">流畅速写</option>
+                <option value="compact_notes">紧凑笔记</option>
+                <option value="none">无变形骨架</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="btnAlignLeft" class="small" title="靠左安全边">⇤ 靠左</button>
+            <button id="btnAlignCenter" class="small" title="水平居中">⇹ 居中</button>
+            <button id="btnAlignFullW" class="small" title="铺满宽">⇔ 铺满</button>
+            <button id="btnSnapRule" class="small" title="贴齐横线">📏 贴线</button>
+            <button id="btnAvoidSkip" class="small" title="避让留白框">🧩 避框</button>
+          </div>
+
+          <div class="row">
+            <button id="btnDupBlock" class="small" style="flex:1;">📋 复制</button>
+            <button id="btnDelBlock" class="small danger-outline" style="flex:1;">🗑️ 删除</button>
+          </div>
+
+          <!-- Collapsed Exact Coordinates & Z -->
+          <details class="drawer">
+            <summary>⚙️ 精细坐标与独立参数（默认折叠）</summary>
+            <div class="drawer-body">
+              <div class="field-grid">
+                <div class="field"><label>X 左边距 (mm)</label><input id="blkX" type="number" step="0.5" /></div>
+                <div class="field"><label>Y 上边距 (mm)</label><input id="blkY" type="number" step="0.5" /></div>
+                <div class="field"><label>宽度 W (mm)</label><input id="blkW" type="number" step="0.5" /></div>
+                <div class="field"><label>高度 H (mm)</label><input id="blkH" type="number" step="0.5" /></div>
+                <div class="field"><label>字间距 (mm)</label><input id="blkSpacing" type="number" step="0.05" /></div>
+                <div class="field"><label>独立 Z (留空用笔档)</label><input id="blkZ" type="number" step="0.05" placeholder="留空用笔档" /></div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Per-page locked keepout zones management -->
+        <div id="lockedZonesSection" style="display:none;border-top:1px solid var(--border);padding-top:8px;">
+          <div class="sec-label">
+            <span>🚫 本页自定义禁写红框</span>
+            <button id="btnClearPageLocks" class="small danger-outline">清空</button>
+          </div>
+          <div id="lockedZonesList" style="display:flex;flex-direction:column;gap:4px;margin-top:5px;"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: CALIBRATION & CAMERA WORKBENCH ==================== -->
+  <section id="tab-calib" class="view">
+    <div class="calib-grid">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <h3>🧪 批量实验任务生成（无裸 G-code）</h3>
+          <div class="help-hint">落笔深度与速度默认继承当前机台配置；每次都必须经过“预演 → 授权 → 执行”三道安全门。</div>
+          <div class="field-grid">
+            <div class="field full">
+              <label>实验类型</label>
+              <select id="jobType">
+                <option value="z_ladder">z_ladder（多档 Z 双向阶梯寻优）</option>
+                <option value="pencil_z_probe">pencil_z_probe（铅笔浅→深弹性 Z 试条）</option>
+                <option value="pen_reg_crosses">pen_reg_crosses（双十字换笔对心标）</option>
+                <option value="grid_matrix">grid_matrix（3×3 九宫格平坦度与十字线）</option>
+                <option value="dry_frame">dry_frame（抬笔走框检查）</option>
+                <option value="custom_strokes">custom_strokes（自定义结构化笔画 JSON）</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label>绑定笔档 pen_id（禁止跨换笔授权）</label>
+              <select id="jobPenId">
+                <option value="">（不绑定笔档，继承机台默认）</option>
+                <option value="pen_1_black">pen_1_black（0.5mm 黑中性笔）</option>
+                <option value="pen_2_pencil">pen_2_pencil（0.5mm 弹性自动铅笔）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>纸张编号 sheet_id（同纸防重叠）</label>
+              <input id="sheetId" placeholder="如 sheet_01（可留空）" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button id="btnFreeSlot" class="small">📍 自动找空白区</button>
+            </div>
+          </div>
+
+          <div id="specFieldsZLadder" class="field-grid">
+            <div class="field full">
+              <label>Z 深度列表 (mm，逗号分隔)</label>
+              <input id="zLevels" value="" placeholder="例如 2.2, 2.4, 2.6（按实机装笔标定填写）" />
+            </div>
+            <div class="field"><label>起点 X (mm)</label><input id="zStartX" type="number" value="35" /></div>
+            <div class="field"><label>起点 Y (mm)</label><input id="zStartY" type="number" value="55" /></div>
+            <div class="field"><label>线长 (mm)</label><input id="zLineLen" type="number" value="22" /></div>
+            <div class="field"><label>行步距 (mm，≥4)</label><input id="zRowStep" type="number" value="7" /></div>
+          </div>
+
+          <div id="specFieldsGrid" class="field-grid" style="display:none;">
+            <div class="field"><label>落笔深度 Z (mm，留空用机台默认)</label><input id="gridZ" type="number" step="0.05" value="" placeholder="继承机台默认 Z" /></div>
+            <div class="field"><label>十字线长 (mm)</label><input id="gridSeg" type="number" value="18" /></div>
+            <div class="field full"><label>列 X 坐标 (mm)</label><input id="gridCols" value="40, 95, 150" /></div>
+            <div class="field full"><label>行 Y 坐标 (mm)</label><input id="gridRows" value="65, 145, 225" /></div>
+          </div>
+
+          <div id="specFieldsFrame" class="field-grid" style="display:none;">
+            <div class="field"><label>X0 (mm)</label><input id="frX0" type="number" value="25" /></div>
+            <div class="field"><label>Y0 (mm)</label><input id="frY0" type="number" value="45" /></div>
+            <div class="field"><label>X1 (mm)</label><input id="frX1" type="number" value="175" /></div>
+            <div class="field"><label>Y1 (mm)</label><input id="frY1" type="number" value="250" /></div>
+          </div>
+
+          <div id="specFieldsCustom" class="field" style="display:none;">
+            <label>strokes JSON 数组</label>
+            <textarea id="customStrokesJson" rows="5">[{"id":"C1","points_page_mm":[[40,80],[75,80]]}]</textarea>
+          </div>
+
+          <div class="field-grid">
+            <div class="field"><label>书写速度 Feed (mm/min，留空用机台默认)</label><input id="jobFeed" type="number" value="" placeholder="继承机台默认速度" /></div>
+            <div class="field" style="justify-content:flex-end;">
+              <label style="display:flex;align-items:center;gap:5px;"><input id="chkUseCam" type="checkbox" checked style="width:auto;" /> 前后拍照视觉评分</label>
+              <label style="display:flex;align-items:center;gap:5px;"><input id="chkReqReg" type="checkbox" checked style="width:auto;" /> 强制 ArUco 标定门禁</label>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:4px;">
+            <button id="btnDryRun" class="primary" style="flex:1;">1. 预演 Dry-Run</button>
+            <button id="btnArm" class="warn" style="flex:1;" disabled>2. 授权 Arm</button>
+            <button id="btnRun" class="ok" style="flex:1;" disabled>3. 执行 Run</button>
+          </div>
+          <div id="activeJobInfo" style="font-size:12px;color:var(--muted);">尚未生成 Dry-Run 任务</div>
+        </div>
+
+        <div class="card">
+          <h3>🖊️ 双笔安全换笔与偏心补偿（不拆纸闭环）</h3>
+          <div id="penSwapStatusText" style="font-size:12px;color:var(--muted);">当前笔档：pen_1_black · 状态：READY</div>
+          <div class="row">
+            <select id="swapTargetPen" style="flex:1;">
+              <option value="pen_1_black">pen_1_black（黑笔）</option>
+              <option value="pen_2_pencil">pen_2_pencil（0.5mm 铅笔）</option>
+            </select>
+            <button id="btnParkPenSwap" class="small warn">1. 校验停机换笔位</button>
+            <button id="btnConfirmPenSwap" class="small ok">2. 确认已换笔并复核 Z</button>
+          </div>
+          <div class="help-hint">换笔会自动递增 verification_epoch 并撤销旧授权，防止铅笔误用黑笔 Z 参数。</div>
+          <div class="field-grid">
+            <div class="field"><label>黑笔双十字参考 (mm)</label><input id="swapRefPts" value="28,52; 168,238" /></div>
+            <div class="field"><label>铅笔实测落点 (mm)</label><input id="swapMeasPts" value="28.3,51.8; 168.4,237.7" /></div>
+          </div>
+          <button id="btnCalcSwapOffset" class="small primary">📐 计算并应用双十字 (dx, dy) 补偿</button>
+        </div>
+
+        <div class="card">
+          <h3>📜 最近任务摘要（点击行查看详情）</h3>
+          <div style="overflow:auto;max-height:240px;">
+            <table>
+              <thead><tr><th>任务 ID</th><th>类型</th><th>运动</th><th>视觉</th><th>连通</th></tr></thead>
+              <tbody id="recentJobsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <h3>
+            <span>📷 相机画面与 ArUco 诊断（本地零额度计算）</span>
+            <button id="btnCapture" class="small primary">📸 立即抓拍</button>
+          </h3>
+          <div id="captureMeta" style="font-size:12px;color:var(--muted);">点击“立即抓拍”查看摄像头画面与 ArUco 识别状态</div>
+          <img id="captureImg" class="preview-img" alt="摄像头预览" />
+        </div>
+
+        <div class="card">
+          <h3>🔬 写前后视觉对比 & 逐笔连通评估</h3>
+          <div id="visionSummary" style="font-size:12px;color:var(--muted);">执行带摄像头的任务后自动显示局部光照校正后的对比热图与逐笔指标</div>
+          <div id="zRecommendBar" class="issue warning" style="display:none;align-items:center;justify-content:space-between;gap:8px;">
+            <span id="zRecommendText"></span>
+            <button id="btnApplyRecZ" class="small ok">✨ 应用推荐 Z</button>
+          </div>
+          <img id="diffImg" class="preview-img" alt="对比热图" style="display:none;" />
+          <div style="overflow:auto;max-height:260px;">
+            <table>
+              <thead><tr><th>单元</th><th>Z (mm)</th><th>最低覆盖率</th><th>最大断墨 (mm)</th><th>线宽 (mm)</th><th>判定</th></tr></thead>
+              <tbody id="visionCellsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧾 实时返回日志 (JSON)</h3>
+          <pre id="logBox" class="log-box">就绪。</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: ADVANCED HARDWARE SETTINGS ==================== -->
+  <section id="tab-settings" class="view">
+    <div class="settings-grid">
+      <div class="card">
+        <h3>
+          <span>🛠️ 机台参数配置 (machine_profile.json)</span>
+          <button id="btnVerifyStartup" class="small warn">✅ 实机原点校验</button>
+        </h3>
+        <div class="help-hint">修改 Z 上限与软限位会立即生效；切换串口（Mock ↔ 实际串口）保存后重启软件生效。</div>
+        <div class="field-grid">
+          <div class="field full">
+            <label>设备名称</label>
+            <input id="cfgMachineName" />
+          </div>
+          <div class="field">
+            <label>串口（留空 = 安全仿真 Mock，真机选实际串口如 COM3）</label>
+            <select id="cfgSerialPort"></select>
+          </div>
+          <div class="field">
+            <label>波特率</label>
+            <input id="cfgBaudrate" type="number" value="115200" />
+          </div>
+          <div class="field"><label>Z 深度硬上限 z_max_mm（3.5mm 装笔建议 8.5）</label><input id="cfgZMax" type="number" step="0.1" /></div>
+          <div class="field"><label>默认书写深度 default_z_mm</label><input id="cfgZDef" type="number" step="0.1" /></div>
+          <div class="field"><label>最大速度 Feed (mm/min)</label><input id="cfgMaxFeed" type="number" step="100" /></div>
+          <div class="field"><label>顶部夹子禁区 Y 上限 (mm)</label><input id="cfgClipY" type="number" step="1" /></div>
+          <div class="field"><label>机台 X 下限 (mm)</label><input id="cfgXMin" type="number" step="1" /></div>
+          <div class="field"><label>机台 X 上限 (mm)</label><input id="cfgXMax" type="number" step="1" /></div>
+          <div class="field"><label>机台 Y 下限 (mm)</label><input id="cfgYMin" type="number" step="1" /></div>
+          <div class="field"><label>机台 Y 上限 (mm)</label><input id="cfgYMax" type="number" step="1" /></div>
+        </div>
+        <button id="btnSaveMachineCfg" class="primary">💾 保存并立即应用机台安全边界</button>
+      </div>
+
+      <div class="card">
+        <h3>👁️ 视觉与摄像头配置 (vision_profile.json)</h3>
+        <div class="help-hint">支持手机 IP Webcam（局域网/热点）或电脑 USB 摄像头，切换后点击保存立即生效，无需重启。</div>
+        <div class="field-grid">
+          <div class="field">
+            <label>摄像头模式</label>
+            <select id="cfgCamMode">
+              <option value="mock">Mock 仿真相机（8 个 ArUco）</option>
+              <option value="ip_webcam">手机 IP Webcam（热点/局域网）</option>
+              <option value="usb">USB 摄像头（UVC）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>USB 摄像头索引 (0, 1...)</label>
+            <input id="cfgUsbIndex" type="number" min="0" max="8" value="0" />
+          </div>
+          <div class="field">
+            <label>画面顺时针旋转角度 (1920×1080 手机横拍选 90°)</label>
+            <select id="cfgCamRotate">
+              <option value="0">0°（不旋转）</option>
+              <option value="90">90° 顺时针（横拍手机图转竖版）</option>
+              <option value="180">180°</option>
+              <option value="270">270°（逆时针 90°）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>从本地标定参考文件快捷同步底板码</label>
+            <button id="btnApply1224Markers" type="button" class="small warn">📡 从本地标定文件导入周边码与旋转角</button>
+          </div>
+          <div class="field full">
+            <label>IP Webcam 拍照地址 (/shot.jpg)</label>
+            <input id="cfgCamUrl" placeholder="http://<phone-ip>:8080/shot.jpg" />
+          </div>
+          <div class="field"><label>最少 ArUco 标数量（推荐 ≥5 有冗余校验）</label><input id="cfgMinMarkers" type="number" min="4" max="12" /></div>
+          <div class="field"><label>重投影误差上限 (mm)</label><input id="cfgMaxReproj" type="number" step="0.1" /></div>
+          <div class="field"><label>断墨最大允许长度 max_gap_mm</label><input id="cfgMaxGap" type="number" step="0.1" /></div>
+          <div class="field"><label>墨迹暗化阈值 (5..120)</label><input id="cfgInkThresh" type="number" step="1" /></div>
+        </div>
+
+        <div class="between" style="margin-top:4px;">
+          <label style="font-weight:700;color:var(--text);">永久底板 ArUco 标实测坐标 (ID → X mm, Y mm)</label>
+          <button id="btnAddMarkerRow" class="small">+ 添加标点</button>
+        </div>
+        <div style="max-height:200px;overflow:auto;">
+          <table>
+            <thead><tr><th>Marker ID</th><th>X (mm)</th><th>Y (mm)</th><th>操作</th></tr></thead>
+            <tbody id="markersTableBody"></tbody>
+          </table>
+        </div>
+        <button id="btnSaveVisionCfg" class="primary">💾 保存并立即切换视觉/摄像头配置</button>
+      </div>
+
+      <div class="card">
+        <h3>🖊️ 多笔独立参数档案 (pen_profiles.json)</h3>
+        <div class="help-hint">每支笔独立管理两段轻触 Z、速度、换笔偏心 (dx, dy) 与铅笔累计行程补芯预算；缺参绝不回退其他笔档。</div>
+        <div class="field-grid">
+          <div class="field full">
+            <label>选择要编辑的笔档</label>
+            <select id="cfgPenSelect">
+              <option value="pen_1_black">pen_1_black — 0.5 mm 黑色中性笔</option>
+              <option value="pen_2_pencil">pen_2_pencil — 0.5 mm 弹性自动铅笔</option>
+            </select>
+          </div>
+          <div class="field"><label>笔档显示名</label><input id="penCfgLabel" /></div>
+          <div class="field"><label>笔型 (gel / pencil)</label><input id="penCfgType" /></div>
+          <div class="field"><label>预接近深度 z_approach_mm</label><input id="penCfgZApp" type="number" step="0.1" /></div>
+          <div class="field"><label>落笔深度 z_down_mm</label><input id="penCfgZDown" type="number" step="0.05" /></div>
+          <div class="field"><label>笔档 Z 硬上限 z_max_mm</label><input id="penCfgZMax" type="number" step="0.1" /></div>
+          <div class="field"><label>写速 feed_mm_min</label><input id="penCfgFeed" type="number" step="50" /></div>
+          <div class="field"><label>换笔 X 补偿 offset_dx_mm</label><input id="penCfgDx" type="number" step="0.05" /></div>
+          <div class="field"><label>换笔 Y 补偿 offset_dy_mm</label><input id="penCfgDy" type="number" step="0.05" /></div>
+          <div class="field"><label>补芯行程预算 pause_every_mm (0=关)</label><input id="penCfgPauseMm" type="number" step="100" /></div>
+          <div class="field"><label>最小排线间距 min_hatch_spacing_mm</label><input id="penCfgHatch" type="number" step="0.1" /></div>
+        </div>
+        <button id="btnSavePenCfg" class="primary">💾 保存当前笔档参数</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script>window.__WORKBENCH_TOKEN__ = "__WORKBENCH_API_TOKEN_VALUE__";</script>
+  <script src="/static/app.js?v=070"></script>
+</body>
+</html>

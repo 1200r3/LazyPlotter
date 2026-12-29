@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>sciscribe Studio</title>
+  <!-- empty icon: stops the browser from requesting /favicon.ico (no 404 in the console) -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/studio.css">
+  <script type="module" src="/static/studio.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#editor">跳到编辑器</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✒</span>
+      <h1 class="brand-title">sciscribe Studio</h1>
+      <span id="engine-version" class="version-tag" title="引擎版本">v…</span>
+    </div>
+    <nav class="topnav" aria-label="页面导航">
+      <a id="link-templates" class="topnav-link" href="/capture/static/templates.html">模板套打</a>
+    </nav>
+    <div id="conn-status" class="conn conn-wait" role="status" aria-live="polite">连接中…</div>
+  </header>
+
+  <div id="banner" class="banner banner-error" role="alert" hidden>
+    <span id="banner-text" class="banner-text"></span>
+    <button id="banner-close" class="banner-close" type="button" aria-label="关闭提示">×</button>
+  </div>
+
+  <main class="workspace">
+    <!-- left: source editor and typesetting settings -->
+    <section class="pane editor-pane" aria-labelledby="editor-heading">
+      <div class="pane-head">
+        <h2 id="editor-heading" class="pane-title">源文本</h2>
+        <label class="inline-label" for="sample-select">示例</label>
+        <select id="sample-select" class="compact-select">
+          <option value="">选择示例…</option>
+        </select>
+        <button id="btn-render" class="btn btn-primary" type="button" title="Ctrl/Cmd + Enter">立即渲染</button>
+      </div>
+
+      <details id="settings-panel" class="settings" open>
+        <summary class="settings-summary">排版与风格设置</summary>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="sel-page">纸张</label>
+            <select id="sel-page"></select>
+          </div>
+          <div class="field">
+            <label for="sel-background">底图</label>
+            <select id="sel-background">
+              <option value="ruled">横线纸</option>
+              <option value="box">大白框</option>
+              <option value="blank">空白</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sel-style">风格预设</label>
+            <select id="sel-style"></select>
+          </div>
+          <div class="field">
+            <label for="sel-cjk">中文字源</label>
+            <select id="sel-cjk"></select>
+          </div>
+          <div class="field">
+            <label for="sel-eq">公式编号</label>
+            <select id="sel-eq">
+              <option value="envs">按环境（envs）</option>
+              <option value="section">按节（section）</option>
+              <option value="all">全部编号（all）</option>
+              <option value="off">不编号（off）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sel-mode">模式</label>
+            <select id="sel-mode">
+              <option value="realistic">拟真笔迹（realistic）</option>
+              <option value="engineering">工程单线（engineering）</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset id="style-tuning" class="tuning">
+          <legend>风格微调 <span id="tuning-hint" class="muted">（未拖动的滑块沿用预设值）</span></legend>
+          <div class="slider-row">
+            <label for="ov-h-tilt">横画上扬角</label>
+            <input id="ov-h-tilt" type="range" min="-8" max="8" step="0.1" value="3.5">
+            <output id="ov-h-tilt-val" for="ov-h-tilt" class="slider-val">预设</output>
+            <button id="ov-h-tilt-reset" class="btn btn-icon" type="button" aria-label="横画上扬角恢复预设" title="恢复预设">↺</button>
+          </div>
+          <div class="slider-row">
+            <label for="ov-aspect">字形宽高比</label>
+            <input id="ov-aspect" type="range" min="0.8" max="1.1" step="0.01" value="0.91">
+            <output id="ov-aspect-val" for="ov-aspect" class="slider-val">预设</output>
+            <button id="ov-aspect-reset" class="btn btn-icon" type="button" aria-label="字形宽高比恢复预设" title="恢复预设">↺</button>
+          </div>
+          <div class="slider-row">
+            <label for="ov-variation">随机变化幅度</label>
+            <input id="ov-variation" type="range" min="0" max="2" step="0.05" value="1">
+            <output id="ov-variation-val" for="ov-variation" class="slider-val">预设</output>
+            <button id="ov-variation-reset" class="btn btn-icon" type="button" aria-label="随机变化幅度恢复预设" title="恢复预设">↺</button>
+          </div>
+          <div class="slider-row">
+            <label for="inp-seed">随机种子</label>
+            <input id="inp-seed" class="seed-input" type="number" min="0" max="2147483647" step="1" value="42" inputmode="numeric">
+            <button id="btn-reseed" class="btn" type="button" title="换一个随机种子">↻ 换种子</button>
+          </div>
+        </fieldset>
+
+        <fieldset id="font-panel" class="tuning fonts">
+          <legend>字库与字体来源 <span class="muted">（勾选的自定义字库优先于内置默认字库）</span></legend>
+          <p class="font-note muted">内置单线字体、汉字笔顺库与 4 套手写风格只是开箱即用的默认配置；可外挂自定义字库并随时替换。</p>
+          <ul id="font-custom-list" class="font-list" aria-label="自定义字库（字体目录中的文件）"></ul>
+          <p id="font-custom-empty" class="font-note muted">
+            字体目录 <code id="font-dir">~/.sciscribe/fonts</code> 中还没有字库文件。自定义字库入口：把
+            <span id="font-formats">.gfont .tfont .ttf .otf …</span> 文件复制进该目录（或设置环境变量 SCISCRIBE_FONT_DIR），再点“刷新字库”。
+          </p>
+          <div class="font-actions">
+            <button id="btn-fonts-refresh" class="btn" type="button">刷新字库</button>
+            <span id="font-upload-note" class="muted">网页上传：已预留扩展位（待契约增补后开启）</span>
+          </div>
+          <details class="font-builtin">
+            <summary>内置 / 随附字库与许可</summary>
+            <ul id="font-builtin-list" class="font-list" aria-label="内置与随附字库"></ul>
+          </details>
+        </fieldset>
+      </details>
+
+      <div class="editor-wrap">
+        <label for="editor" class="visually-hidden">Markdown + LaTeX + mhchem 源文本</label>
+        <textarea id="editor" class="editor" spellcheck="false" autocomplete="off" autocapitalize="off"
+                  wrap="soft" aria-describedby="editor-hint"></textarea>
+      </div>
+      <div class="pane-foot">
+        <span id="char-count" class="muted">0 字符</span>
+        <span id="editor-hint" class="muted hint">Ctrl/Cmd+Enter 立即渲染 · Ctrl/Cmd+S 导出 SVG · Tab 缩进（先按 Esc 再按 Tab 可移出编辑器）</span>
+      </div>
+    </section>
+
+    <!-- right: preview / dry-run simulation / machine console + export -->
+    <section class="pane output-pane" aria-label="输出">
+      <div class="tabs" role="tablist" aria-label="输出视图">
+        <button id="tab-preview" class="tab" type="button" role="tab" aria-selected="true" aria-controls="panel-preview">预览</button>
+        <button id="tab-simulate" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-simulate" tabindex="-1">空跑模拟</button>
+        <button id="tab-machine" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-machine" tabindex="-1">机器控制台</button>
+      </div>
+
+      <div id="panel-preview" class="tab-panel" role="tabpanel" aria-labelledby="tab-preview">
+        <div class="panel-toolbar">
+          <div class="pager" role="group" aria-label="页码">
+            <button id="btn-page-prev" class="btn btn-icon" type="button" aria-label="上一页" disabled>‹</button>
+            <span id="page-label" class="page-label">第 1 / 1 页</span>
+            <button id="btn-page-next" class="btn btn-icon" type="button" aria-label="下一页" disabled>›</button>
+          </div>
+          <label class="inline-label" for="sel-zoom">缩放</label>
+          <select id="sel-zoom" class="compact-select">
+            <option value="fit">适合宽度</option>
+            <option value="0.5">50%</option>
+            <option value="0.75">75%</option>
+            <option value="1">100%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+          </select>
+          <span id="render-status" class="render-status muted" aria-live="polite">等待渲染</span>
+        </div>
+        <div id="preview-stage" class="stage" aria-busy="false">
+          <div id="preview-spinner" class="spinner" hidden aria-hidden="true"></div>
+          <img id="preview-img" class="sheet" alt="手写排版预览（由本地后端实时渲染）" hidden>
+          <p id="preview-empty" class="stage-empty">输入文本后将在这里显示由后端实时渲染的手写页面。</p>
+        </div>
+      </div>
+
+      <div id="panel-simulate" class="tab-panel" role="tabpanel" aria-labelledby="tab-simulate" hidden>
+        <div class="panel-toolbar">
+          <button id="btn-simulate" class="btn" type="button">重新模拟</button>
+          <span class="legend"><span class="legend-swatch legend-travel" aria-hidden="true"></span>红虚线：抬笔空跑</span>
+          <span class="legend"><span class="legend-swatch legend-ink" aria-hidden="true"></span>黑实线：落笔书写</span>
+          <span id="sim-status" class="render-status muted" aria-live="polite">切换到本页时自动模拟当前页</span>
+        </div>
+        <div class="sim-body">
+          <div id="sim-stage" class="stage" aria-busy="false">
+            <div id="sim-spinner" class="spinner" hidden aria-hidden="true"></div>
+            <img id="sim-img" class="sheet" alt="G-code 空跑模拟图（红虚线空跑，黑实线落笔）" hidden>
+            <p id="sim-empty" class="stage-empty">尚未模拟。</p>
+          </div>
+          <dl id="sim-stats" class="kv" aria-label="模拟统计"></dl>
+        </div>
+      </div>
+
+      <div id="panel-machine" class="tab-panel" role="tabpanel" aria-labelledby="tab-machine" hidden>
+        <div class="machine-head">
+          <span id="machine-badge" class="badge badge-safe">Mock · 只读 · write_locked</span>
+          <button id="btn-machine-refresh" class="btn" type="button">刷新状态</button>
+        </div>
+        <p class="muted machine-note">网页端只连接 Mock 控制器，只允许只读查询。任何运动、抬落笔、回零（$H）或 EEPROM 写入都会被后端拒绝（403 HARDWARE_LOCKED）；连接真实写字机请使用命令行并显式确认。</p>
+        <dl id="machine-status" class="kv" aria-label="控制器状态"></dl>
+        <div class="probe-row" role="group" aria-label="只读查询">
+          <span class="inline-label">只读查询：</span>
+          <button id="btn-probe-status" class="btn" type="button" data-command="?">? 实时状态</button>
+          <button id="btn-probe-gstate" class="btn" type="button" data-command="$G">$G 模态</button>
+          <button id="btn-probe-settings" class="btn" type="button" data-command="$$">$$ 参数</button>
+          <span id="probe-extra" class="probe-extra"></span>
+          <button id="btn-log-clear" class="btn btn-ghost" type="button">清空日志</button>
+        </div>
+        <pre id="machine-log" class="console" aria-live="polite" aria-label="查询日志"></pre>
+      </div>
+
+      <div class="export-bar">
+        <label class="inline-label" for="sel-machine">机型</label>
+        <select id="sel-machine" class="machine-select"></select>
+        <div class="export-buttons" role="group" aria-label="导出格式">
+          <button id="btn-export-svg" class="btn" type="button" data-format="svg">SVG</button>
+          <button id="btn-export-pdf" class="btn" type="button" data-format="pdf">PDF</button>
+          <button id="btn-export-gcode" class="btn" type="button" data-format="gcode">G-code</button>
+          <button id="btn-export-ebb" class="btn" type="button" data-format="ebb">EBB</button>
+          <button id="btn-export-gif" class="btn" type="button" data-format="gif">GIF</button>
+          <button id="btn-export-player" class="btn" type="button" data-format="player">回放器</button>
+        </div>
+        <span id="export-hint" class="export-hint muted">PDF / SVG / 回放器导出全部页；G-code / EBB / GIF 导出当前页</span>
+        <span id="export-stats" class="export-stats muted" aria-live="polite"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar" aria-label="排版统计">
+    <span class="stat">字形 <b id="stat-glyphs">–</b></span>
+    <span class="stat" id="stat-missing-wrap">缺字 <b id="stat-missing">–</b></span>
+    <span class="stat">笔画 <b id="stat-strokes">–</b></span>
+    <span class="stat">墨迹长度 <b id="stat-ink">–</b></span>
+    <details id="fontsrc-box" class="fontsrc">
+      <summary>字源 <b id="stat-fontsrc">–</b></summary>
+      <ul id="fontsrc-list" class="warning-list fontsrc-list" aria-label="本次渲染使用的字源"></ul>
+    </details>
+    <details id="warnings-box" class="warnings">
+      <summary>警告 <b id="stat-warnings">0</b></summary>
+      <ul id="warning-list" class="warning-list"></ul>
+    </details>
+  </footer>
+</body>
+</html>

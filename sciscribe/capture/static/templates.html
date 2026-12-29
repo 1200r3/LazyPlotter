@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>sciscribe · 矩形模板编辑器</title>
+<link rel="stylesheet" href="/capture/static/templates.css">
+<script type="module" src="/capture/static/templates.js"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>sciscribe · 矩形模板编辑器</h1>
+  <nav class="nav"><a href="/">← 返回 Studio</a></nav>
+</header>
+
+<main class="layout">
+  <aside class="panel" aria-label="纸张、底图与模板">
+    <section class="group">
+      <h2>纸张与底图</h2>
+      <label class="field" for="page-size">纸张
+        <select id="page-size">
+          <option value="210x297">A4 竖版 210×297</option>
+          <option value="297x210">A4 横版 297×210</option>
+          <option value="148x210">A5 148×210</option>
+          <option value="168x210">笔记本 168×210</option>
+          <option value="custom">自定义</option>
+        </select>
+      </label>
+      <div class="pair">
+        <label class="field" for="page-w">宽 (mm)<input id="page-w" type="number" min="20" max="1000" step="0.1" value="210"></label>
+        <label class="field" for="page-h">高 (mm)<input id="page-h" type="number" min="20" max="1000" step="0.1" value="297"></label>
+      </div>
+      <label class="file-btn" for="bg-file">载入底图（矫正后的照片）</label>
+      <input id="bg-file" class="visually-hidden" type="file" accept="image/*">
+      <button id="bg-clear" type="button">清除底图</button>
+      <label class="field" for="bg-opacity">底图不透明度
+        <input id="bg-opacity" type="range" min="10" max="100" step="5" value="100">
+      </label>
+      <p id="bg-info" class="muted">未载入底图：空白纸张。</p>
+    </section>
+
+    <section class="group">
+      <h2>模板</h2>
+      <label class="field" for="tpl-name">模板名（字母、数字、_ 或 -）
+        <input id="tpl-name" type="text" maxlength="64" spellcheck="false" autocomplete="off" placeholder="lab_report_a4">
+      </label>
+      <div class="pair">
+        <button id="tpl-new" type="button">新建空模板</button>
+        <button id="tpl-save" class="primary" type="button">保存到服务器</button>
+      </div>
+      <label class="field" for="tpl-list">服务器上的模板
+        <select id="tpl-list"><option value="">（点“刷新”获取列表）</option></select>
+      </label>
+      <div class="pair">
+        <button id="tpl-refresh" type="button">刷新列表</button>
+        <button id="tpl-load" type="button">读取</button>
+      </div>
+      <div class="pair">
+        <button id="tpl-export" type="button">导出 JSON</button>
+        <label class="file-btn small" for="tpl-import">导入 JSON</label>
+      </div>
+      <input id="tpl-import" class="visually-hidden" type="file" accept="application/json,.json">
+    </section>
+
+    <section class="group">
+      <h2>画布</h2>
+      <label class="field" for="snap">吸附网格
+        <select id="snap">
+          <option value="0">关闭（0.1 mm）</option>
+          <option value="0.5">0.5 mm</option>
+          <option value="1" selected>1 mm</option>
+          <option value="5">5 mm</option>
+        </select>
+      </label>
+      <label class="check" for="show-pitch"><input id="show-pitch" type="checkbox" checked> 在框内显示行距线</label>
+      <label class="check" for="show-grid"><input id="show-grid" type="checkbox" checked> 显示毫米网格</label>
+      <div class="zoom">
+        <button id="zoom-out" type="button" aria-label="缩小">−</button>
+        <span id="zoom-label" class="zoom-label">适应窗口</span>
+        <button id="zoom-in" type="button" aria-label="放大">＋</button>
+        <button id="zoom-fit" type="button">适应</button>
+      </div>
+      <div class="pair">
+        <button id="undo" type="button">撤销</button>
+        <button id="redo" type="button">重做</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="stage" aria-label="模板画布">
+    <div id="canvas-wrap" class="canvas-wrap">
+      <canvas id="canvas" tabindex="0" aria-label="模板画布：在纸面上拖拽画矩形框"></canvas>
+    </div>
+    <div class="statusbar">
+      <span id="cursor-pos" class="mono">x —  y — mm</span>
+      <span class="hint">拖拽画框 · 拖动框体移动 · 拖动手柄缩放 · Delete 删除 · 方向键微调 1 mm（Shift ×10，Alt 0.1）· Ctrl+Z 撤销</span>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="框属性与套打预览">
+    <section class="group">
+      <h2>选中的框</h2>
+      <fieldset id="box-form" class="box-form" disabled>
+        <legend class="visually-hidden">框属性</legend>
+        <label class="field" for="box-id">id（字母、数字、_ 或 -，最多 64 位）<input id="box-id" type="text" maxlength="64" spellcheck="false" autocomplete="off"></label>
+        <label class="field" for="box-label">标签<input id="box-label" type="text" maxlength="120" autocomplete="off" placeholder="例如：实验目的"></label>
+        <div class="pair">
+          <label class="field" for="box-x">x (mm)<input id="box-x" type="number" step="0.1"></label>
+          <label class="field" for="box-y">y (mm)<input id="box-y" type="number" step="0.1"></label>
+        </div>
+        <div class="pair">
+          <label class="field" for="box-w">宽 (mm)<input id="box-w" type="number" step="0.1" min="5"></label>
+          <label class="field" for="box-h">高 (mm)<input id="box-h" type="number" step="0.1" min="2"></label>
+        </div>
+        <label class="field" for="box-pitch">行距 line_pitch_mm（2–40，不大于框高）<input id="box-pitch" type="number" step="0.1" min="2" max="40"></label>
+        <button id="box-delete" class="danger" type="button">删除此框</button>
+      </fieldset>
+      <p id="box-hint" class="muted">在画布上拖拽即可新建矩形框。</p>
+    </section>
+
+    <section class="group">
+      <h2>框列表 <span id="box-count" class="count">0</span></h2>
+      <ol id="box-list" class="box-list"></ol>
+    </section>
+
+    <section class="group">
+      <h2>套打预览</h2>
+      <div class="pair">
+        <label class="field" for="render-page">页面预设<select id="render-page"><option value="A4_lab">A4_lab</option></select></label>
+        <label class="field" for="render-bg">背景
+          <select id="render-bg">
+            <option value="blank" selected>空白</option>
+            <option value="ruled">横线</option>
+            <option value="box">大框</option>
+          </select>
+        </label>
+      </div>
+      <label class="field" for="render-style">手写风格<select id="render-style"><option value="">（不加手写形变）</option></select></label>
+      <div id="box-texts" class="box-texts"></div>
+      <button id="render-btn" class="primary wide" type="button">生成套打预览</button>
+      <label class="check" for="overlay"><input id="overlay" type="checkbox"> 叠加到画布底图上</label>
+      <p id="render-status" class="status" role="status" aria-live="polite"></p>
+      <ul id="render-warnings" class="warnings"></ul>
+      <img id="render-img" class="render-img" alt="套打预览（服务器真实排版结果）" hidden>
+    </section>
+  </aside>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.1.0",
+  "preset_name": "compact_notes",
+  "display_name": "紧凑小字笔记",
+  "description": "Compact class notes: small characters, narrow line pitch and tight character spacing; moderate variation.",
+  "based_on": "highschool_normal (style_spec_highschool.json, calibrated on 6 real student lab-report sheets); same 5-layer pipeline, only the amplitudes / habits below differ",
+  "coordinate_standard": {
+    "upm": 1000,
+    "baseline_y": 820,
+    "cap_height_y": 170,
+    "cjk_box": {
+      "x_min": 80,
+      "x_max": 920,
+      "y_min": 80,
+      "y_max": 920
+    },
+    "latin_cap_ratio_to_cjk": 0.82,
+    "latin_x_height_ratio_to_cjk": 0.54,
+    "digit_height_ratio_to_cjk": 0.8,
+    "sub_super_scale": 0.62,
+    "subscript_y_drop_ratio": 0.25,
+    "superscript_y_rise_ratio": 0.35,
+    "rule": "All scripts (Chinese makemeahanzi medians, Latin/digits Hershey, STEM/chemistry custom symbols) MUST normalize into this 1000-UPM grid and pass through the SAME layered parametric deformation pipeline."
+  },
+  "observed_student_traits": {
+    "notes": "dense lecture notes: small, quick but controlled, many characters per line"
+  },
+  "layered_deformation_params": {
+    "seed": 42,
+    "forbid_per_point_random_noise": true,
+    "global_habit": {
+      "horizontal_stroke_tilt_deg": 3.0,
+      "vertical_stroke_lean_deg": 1.0,
+      "overall_aspect_ratio": 0.9,
+      "corner_stiffness": 0.72
+    },
+    "per_glyph_variation": {
+      "width_scale_jitter": 0.048,
+      "height_scale_jitter": 0.048,
+      "rotation_deg_jitter": 2.0,
+      "center_of_mass_shift_ratio": 0.03,
+      "note": "Repeated characters (e.g. 实验, 电阻, 不确定度) MUST look subtly different on every occurrence."
+    },
+    "radical_and_component": {
+      "substructure_spacing_jitter": 0.03,
+      "stroke_group_scale_jitter": 0.026
+    },
+    "per_stroke_variation": {
+      "length_jitter": 0.026,
+      "endpoint_offset_ratio": 0.022,
+      "subtle_bow_curvature_ratio": 0.02,
+      "overshoot_exit_ratio": 0.012,
+      "keep_standard_stroke_order": true
+    },
+    "line_and_layout_flow": {
+      "char_spacing_jitter_ratio": 0.035,
+      "baseline_wave_amplitude_ratio": 0.03,
+      "baseline_wave_period_chars": 16,
+      "left_margin_drift_mm": 0.8,
+      "line_slope_deg_mean": 0.55,
+      "line_slope_deg_jitter": 0.3,
+      "max_line_slope_drift_mm": 2.0
+    },
+    "latin_digit_harmonization": {
+      "enable_secondary_skeleton_deform": true,
+      "match_cjk_slant_deg": 6.0,
+      "match_corner_stiffness": 0.68,
+      "round_overly_geometric_curves": true,
+      "note": "Harmonizes Hershey Latin/digits with Chinese CJK so mixed formulas like '相对误差 E = (52-50)/50 × 100% = 4%' look written by the SAME pen and hand."
+    }
+  },
+  "layout_overrides": {
+    "em": 6.0,
+    "line_pitch": 7.0,
+    "cjk_advance": 0.76
+  }
+}

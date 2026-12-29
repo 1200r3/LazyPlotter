@@ -1,0 +1,212 @@
+{
+  "schema_version": "1.0.0",
+  "active_profile": "btwriter_grbl_esp32_zstepper",
+  "probed_at": "2026-12-21T23:25:00+08:00",
+  "profiles": {
+    "btwriter_grbl_esp32_zstepper": {
+      "display_name": "BtWriter GRBL-ESP32 Z-Stepper (Probed Real Machine)",
+      "protocol": "grbl_1.1",
+      "firmware_verified": "Grbl_Esp32 (BtWriter 20220414, Grbl 1.1, Bluetooth capable)",
+      "connection": {
+        "default_port": "COM3",
+        "usb_bridge": "CH340 (VID_1A86&PID_7523)",
+        "baud_rate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "dtr_reset_expected": false,
+        "handshake_wait_regex": "Grbl\\s+1\\.1",
+        "handshake_timeout_sec": 6.0,
+        "require_idle_query_before_start": true,
+        "flow_control": "strict_single_line_ok",
+        "wait_idle_on_finish": true
+      },
+      "coordinates": {
+        "units": "mm",
+        "positioning": "absolute_G90",
+        "page_origin": "top_left",
+        "swap_xy": true,
+        "invert_x": false,
+        "invert_y": false,
+        "note_on_firmware_dir_mask": "Firmware EEPROM $3=3 already handles physical motor direction inversion. Software MUST NOT double-compensate $3=3. Verified on real Dr.SONG (BtWriter 20220414) hardware via asymmetric L-shape dry run (2026-12-22): G1 X0 Y20 moves +20mm RIGHT, G1 X10 Y20 moves +10mm DOWN; bed grid 190x270mm with top-left origin.",
+        "homing_enabled": false,
+        "forbid_homing_command": true,
+        "auto_set_zero_mode": "manual_confirm_then_G92"
+      },
+      "pen_control": {
+        "type": "z_stepper",
+        "pen_up_z_mm": 0.0,
+        "pen_down_z_mm": 5.0,
+        "z_feed_mm_min": 10000,
+        "pen_down_dwell_sec": 0.0,
+        "pen_up_dwell_sec": 0.0,
+        "forbid_diagonal_plunge": true,
+        "forbid_servo_commands": true,
+        "verify_z_contact_on_scrap_first": true
+      },
+      "motion": {
+        "xy_write_feed_mm_min": 6000,
+        "xy_write_feed_kenjoy_observed_mm_min": 8000,
+        "xy_travel_feed_mm_min": 8000,
+        "xy_jog_feed_mm_min": 3000,
+        "explicit_modal_feed_after_z": true,
+        "path_simplify_tolerance_mm": 0.08,
+        "near_path_merge_mm": 0.3
+      },
+      "limits": {
+        "eeprom_max_x_mm": 300.0,
+        "eeprom_max_y_mm": 300.0,
+        "eeprom_max_z_mm": 300.0,
+        "safe_soft_limit_x_mm": 297.0,
+        "safe_soft_limit_y_mm": 210.0,
+        "safe_soft_limit_z_min_mm": -1.0,
+        "safe_soft_limit_z_max_mm": 8.0,
+        "margin_guard_mm": 5.0,
+        "enforce_preflight_bounds_check": true,
+        "note_on_limits": "EEPROM $20=0, $21=0, $22=0 (no firmware soft/hard limits or homing). Live status reported Pn:XY with $5=1. Software pre-flight bounds checking is mandatory."
+      },
+      "probed_eeprom_snapshot": {
+        "$0": 3,
+        "$1": 255,
+        "$2": 0,
+        "$3": 3,
+        "$4": 0,
+        "$5": 1,
+        "$6": 0,
+        "$10": 1,
+        "$11": 0.01,
+        "$12": 0.002,
+        "$13": 0,
+        "$20": 0,
+        "$21": 0,
+        "$22": 0,
+        "$23": 3,
+        "$24": 200.0,
+        "$25": 2000.0,
+        "$26": 250.0,
+        "$27": 1.0,
+        "$30": 1000.0,
+        "$31": 0.0,
+        "$32": 0,
+        "$100": 80.0,
+        "$101": 80.0,
+        "$102": 65.0,
+        "$110": 15000.0,
+        "$111": 15000.0,
+        "$112": 15000.0,
+        "$120": 3000.0,
+        "$121": 3000.0,
+        "$122": 8000.0,
+        "$130": 300.0,
+        "$131": 300.0,
+        "$132": 300.0
+      },
+      "observed_live_status": "<Idle|MPos:0.000,0.000,0.000|FS:0,0|Pn:XY|WCO:0.000,0.000,0.000>",
+      "observed_parser_state": "[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]"
+    },
+    "generic_grbl_servo": {
+      "display_name": "Generic GRBL RC-Servo Plotter (Preset)",
+      "protocol": "grbl_1.1",
+      "connection": {
+        "baud_rate": 115200,
+        "handshake_wait_regex": "Grbl\\s+1\\.",
+        "flow_control": "strict_single_line_ok"
+      },
+      "coordinates": {
+        "units": "mm",
+        "positioning": "absolute_G90",
+        "page_origin": "bottom_left",
+        "swap_xy": false,
+        "invert_x": false,
+        "invert_y": false,
+        "homing_enabled": false,
+        "forbid_homing_command": true
+      },
+      "pen_control": {
+        "type": "servo_pwm",
+        "pen_up_cmd": "M5",
+        "pen_down_cmd": "M3 S30",
+        "pen_down_dwell_sec": 0.15,
+        "pen_up_dwell_sec": 0.15
+      },
+      "motion": {
+        "xy_write_feed_mm_min": 2000,
+        "xy_travel_feed_mm_min": 3500,
+        "explicit_modal_feed_after_z": true,
+        "path_simplify_tolerance_mm": 0.1,
+        "near_path_merge_mm": 0.3
+      },
+      "limits": {
+        "safe_soft_limit_x_mm": 210.0,
+        "safe_soft_limit_y_mm": 297.0,
+        "margin_guard_mm": 5.0,
+        "enforce_preflight_bounds_check": true
+      }
+    },
+    "marlin_3dprinter_plotter": {
+      "display_name": "3D Printer Pen Plotter Conversion (Marlin Preset)",
+      "protocol": "marlin",
+      "connection": {
+        "baud_rate": 115200,
+        "flow_control": "strict_single_line_ok"
+      },
+      "coordinates": {
+        "units": "mm",
+        "positioning": "absolute_G90",
+        "page_origin": "bottom_left",
+        "swap_xy": false,
+        "invert_x": false,
+        "invert_y": false,
+        "homing_enabled": true,
+        "forbid_homing_command": false
+      },
+      "pen_control": {
+        "type": "z_stepper",
+        "pen_up_z_mm": 5.0,
+        "pen_down_z_mm": 0.0,
+        "z_feed_mm_min": 1800,
+        "pen_down_dwell_sec": 0.05,
+        "pen_up_dwell_sec": 0.05,
+        "forbid_diagonal_plunge": true
+      },
+      "motion": {
+        "xy_write_feed_mm_min": 2400,
+        "xy_travel_feed_mm_min": 6000,
+        "explicit_modal_feed_after_z": true,
+        "path_simplify_tolerance_mm": 0.1,
+        "near_path_merge_mm": 0.3
+      },
+      "limits": {
+        "safe_soft_limit_x_mm": 220.0,
+        "safe_soft_limit_y_mm": 220.0,
+        "safe_soft_limit_z_min_mm": 0.0,
+        "safe_soft_limit_z_max_mm": 20.0,
+        "margin_guard_mm": 5.0,
+        "enforce_preflight_bounds_check": true
+      }
+    }
+  },
+  "user_page_presets_from_kenjoy": [
+    {
+      "name": "A4_default",
+      "width_mm": 210.0,
+      "height_mm": 297.0,
+      "margins_mm": {"left": 31.8, "right": 31.8, "top": 25.4, "bottom": 25.4},
+      "lines": 30
+    },
+    {
+      "name": "A5_lab_pad",
+      "width_mm": 148.0,
+      "height_mm": 210.0,
+      "margins_mm": {"left": 9.0, "right": 9.1, "top": 44.8, "bottom": 10.6},
+      "lines": 18
+    },
+    {
+      "name": "notebook_168x210",
+      "width_mm": 168.0,
+      "height_mm": 210.0,
+      "margins_mm": {"left": 5.0, "right": 5.0, "top": 16.0, "bottom": 8.3},
+      "lines": 24
+    }
+  ]
+}

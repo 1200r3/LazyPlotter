@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sciscribe.invalid/schemas/bed_fiducials.schema.json",
+  "title": "sciscribe bed fiducials (ALIGN-010)",
+  "description": "Permanent bed markers: id and centre in machine mm (G-code X/Y after the manual work zero). Measured once by the local hardware side; read by `sciscribe align-photo --fiducials`.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["fiducials"],
+  "properties": {
+    "schema": {"const": "sciscribe.bed_fiducials/1"},
+    "machine": {"type": "string", "description": "profile key the positions were measured on"},
+    "marker_size_mm": {"type": "number", "exclusiveMinimum": 0, "description": "printed edge length (information only; the alignment uses the centres)"},
+    "measured_at": {"type": "string"},
+    "note": {"type": "string"},
+    "fiducials": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["id", "x_mm", "y_mm"],
+        "properties": {
+          "id": {"type": "integer", "minimum": 4, "description": "page markers own 0..3"},
+          "x_mm": {"type": "number"},
+          "y_mm": {"type": "number"}
+        }
+      }
+    }
+  }
+}

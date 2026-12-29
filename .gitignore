@@ -1,0 +1,13 @@
+# Local machine-specific calibration, credentials, and run artifacts (NEVER publish to public repos!)
+config/
+state/
+runs/
+build/
+dist/
+*.exe
+*.spec
+*.zip
+undefined
+__pycache__/
+*.pyc
+.pytest_cache/
